@@ -90,6 +90,33 @@
             position: relative;
             flex: 1;
             overflow: hidden;
+            display: grid;
+            grid-template-columns: 48px 1fr;
+            background: #111827;
+        }
+
+        .line-numbers {
+            background: #0b1220;
+            border-right: 1px solid #1e293b;
+            padding: 16px 0;
+            text-align: right;
+            font-family: Consolas, Monaco, monospace;
+            font-size: 15px;
+            line-height: 1.6;
+            color: #475569;
+            user-select: none;
+            overflow: hidden;
+        }
+
+        .line-numbers span {
+            display: block;
+            padding-right: 12px;
+        }
+
+        .editor-textarea-wrapper {
+            position: relative;
+            height: 100%;
+            width: 100%;
         }
 
         #highlight, #editor {
@@ -275,21 +302,25 @@
     <div class="container">
         <div class="editor-wrapper">
             <div class="toolbar">
-                <button onclick="insertText('{embed:title=タイトル}')">埋め込み</button>
-                <button onclick="insertText('{if}')">条件分岐</button>
-                <button onclick="insertText('{choice:red|blue|green}')">一つ選ぶ</button>
-                <button onclick="insertText('{random:1~99}')">数値ランダム</button>
-                <button onclick="insertText('{urlencode:https://google.com/search?p=こんにちは}')">URLエンコード</button>
+                <button onclick="insertText('{embed:title=タイトル}')">🟪埋め込み</button>
+                <button onclick="insertText('{if}')">🤔条件分岐</button>
+                <button onclick="insertText('{choice:red|blue|green}')">👆一つ選ぶ</button>
+                <button onclick="insertText('{random:1~99}')">🎲数値ランダム</button>
+                <button onclick="insertText('{urlencode:https://google.com/search?p=こんにちは}')">🔗URLエンコード</button>
                 <button onclick="copyCode()">📚コピー</button>
                 <button onclick="save()">💾保存する</button>
-                <button onclick="formatCode()">整形</button>
-                <button onclick="windows.open('https://wiki.sharkbot.xyz/ja/base/customcmd')">ドキュメント</button>
+                <button onclick="replaceCode()">🔍置き換え</button>
+                <button onclick="formatCode()">🪄整形</button>
+                <button onclick="window.open('https://wiki.sharkbot.xyz/ja/base/customcmd')">📖ドキュメント</button>
             </div>
 
             <div class="editor-container">
-                <pre id="highlight"></pre>
-                <textarea id="editor" spellcheck="false" placeholder="ここにタグを書いてください..."></textarea>
-                <div id="autocomplete" class="autocomplete"></div>
+                <div class="line-numbers" id="lineNumbers"></div>
+                <div class="editor-textarea-wrapper">
+                    <pre id="highlight"></pre>
+                    <textarea id="editor" spellcheck="false" placeholder="ここにタグを書いてください..."></textarea>
+                    <div id="autocomplete" class="autocomplete"></div>
+                </div>
             </div>
 
             <div class="footer">
@@ -320,6 +351,7 @@
         const highlight = document.getElementById('highlight');
         const autocomplete = document.getElementById('autocomplete');
         const tagList = document.getElementById('tagList');
+        const lineNumbers = document.getElementById('lineNumbers'); 
 
         const tags = [
             { name: 'args', desc: 'コマンド引数を取得' },
@@ -358,6 +390,16 @@
                 .replace(/>/g, '&gt;');
         }
 
+        function updateLineNumbers() {
+            const lines = editor.value.split('\n');
+            const lineCount = lines.length;
+            let html = '';
+            for (let i = 1; i <= lineCount; i++) {
+                html += `<span>${i}</span>`;
+            }
+            lineNumbers.innerHTML = html;
+        }
+
         function updateHighlight() {
             let text = escapeHtml(editor.value);
 
@@ -375,6 +417,7 @@
             }
 
             highlight.innerHTML = text;
+            updateLineNumbers(); 
         }
         
         function insertText(text) {
@@ -410,6 +453,15 @@
             editor.value = editor.value
                 .replace(/\}\{/g, '}\n{')
                 .replace(/\n{3,}/g, '\n\n');
+            updateHighlight();
+        }
+
+        function replaceCode() {
+            const key = prompt("置き換えるメッセージを入力してください。");
+            if (!key) return;
+            const value = prompt("置き換え先のメッセージを入力してください。");
+            if (!value) return;
+            editor.value = editor.value.replaceAll(key, value);
             updateHighlight();
         }
 
@@ -525,6 +577,7 @@
         editor.addEventListener('scroll', () => {
             highlight.scrollTop = editor.scrollTop;
             highlight.scrollLeft = editor.scrollLeft;
+            lineNumbers.scrollTop = editor.scrollTop;
             if (autocomplete.style.display === 'block') {
                 updateAutocompletePosition();
             }
