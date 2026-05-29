@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SharkBotのためのタグエディター</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #0f172a;
+            color: #e2e8f0;
+            font-family: "Segoe UI", sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            padding: 18px 24px;
+            background: #111827;
+            border-bottom: 1px solid #1e293b;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 24px;
+        }
+
+        header p {
+            margin: 8px 0 0;
+            color: #94a3b8;
+            font-size: 14px;
+        }
+
+        header a {
+            margin: 8px 0 0;
+            color: #94a3b8;
+            font-size: 14px;
+        }
+
+        .container {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 320px;
+            gap: 16px;
+            padding: 16px;
+            overflow: hidden;
+        }
+
+        .editor-wrapper {
+            position: relative;
+            height: 100%;
+            background: #111827;
+            border: 1px solid #1e293b;
+            border-radius: 12px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            padding: 12px;
+            border-bottom: 1px solid #1e293b;
+            background: #0b1220;
+            flex-wrap: wrap;
+        }
+
+        .toolbar button {
+            border: none;
+            background: #2563eb;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .toolbar button:hover {
+            background: #1d4ed8;
+        }
+
+        .editor-container {
+            position: relative;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        #highlight, #editor {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            padding: 16px;
+            margin: 0;
+            font-family: Consolas, Monaco, monospace;
+            font-size: 15px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            border: none;
+            outline: none;
+            overflow-y: scroll; 
+            letter-spacing: normal;
+            text-transform: none;
+        }
+
+        #highlight {
+            background: transparent;
+            pointer-events: none;
+            color: #e2e8f0;
+        }
+
+        #editor {
+            resize: none;
+            background: transparent;
+            color: transparent;
+            caret-color: white;
+        }
+
+        .tag {
+            color: #60a5fa;
+            font-weight: bold;
+        }
+
+        .function {
+            color: #f472b6;
+        }
+
+        .string {
+            color: #34d399;
+        }
+
+        .panel {
+            background: #111827;
+            border: 1px solid #1e293b;
+            border-radius: 12px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel h2 {
+            margin: 0;
+            padding: 14px 16px;
+            border-bottom: 1px solid #1e293b;
+            font-size: 16px;
+            background: #0b1220;
+        }
+
+        .tag-list {
+            overflow: auto;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .tag-item {
+            background: #1e293b;
+            border-radius: 8px;
+            padding: 10px;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+
+        .tag-item:hover {
+            background: #334155;
+        }
+
+        .tag-item .name {
+            color: #60a5fa;
+            font-family: Consolas, monospace;
+            font-size: 14px;
+        }
+
+        .tag-item .desc {
+            color: #94a3b8;
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
+        .autocomplete {
+            position: absolute;
+            min-width: 220px;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            overflow: hidden;
+            z-index: 999;
+            display: none;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+        }
+
+        .autocomplete-item {
+            padding: 10px 12px;
+            cursor: pointer;
+            border-bottom: 1px solid #1e293b;
+        }
+
+        .autocomplete-item:last-child {
+            border-bottom: none;
+        }
+
+        .autocomplete-item:hover {
+            background: #1e293b;
+        }
+
+        .autocomplete-item small {
+            color: #94a3b8;
+            display: block;
+            margin-top: 3px;
+        }
+
+        .footer {
+            padding: 10px 16px;
+            border-top: 1px solid #1e293b;
+            color: #94a3b8;
+            font-size: 13px;
+            background: #0b1220;
+            flex-shrink: 0;
+        }
+
+        @media (max-width: 900px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        dialog {
+            flex: 1;
+            grid-template-columns: 1fr 320px;
+            gap: 16px;
+            padding: 16px;
+            background: #0b1220;
+            border: 1px solid #1e293b;
+            color: #94a3b8;
+            border-radius: 12px;
+        }
+
+        dialog button {
+            border: none;
+            background: #2563eb;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        dialog button:hover {
+            background: #1d4ed8;
+        }
+
+        dialog h3 {
+            color: #e2e8f0;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>SharkBotのためのタグエディター</h1>
+        <p>
+            {args} や {if} などの SharkBot カスタムコマンド構文を補完付きで編集できます。<br>
+            詳しくは<a href="https://wiki.sharkbot.xyz/ja/base/customcmd">ドキュメント</a>を参照してください。
+        </p>
+    </header>
+
+    <div class="container">
+        <div class="editor-wrapper">
+            <div class="toolbar">
+                <button onclick="insertText('{embed:title=タイトル}')">埋め込み</button>
+                <button onclick="insertText('{if}')">条件分岐</button>
+                <button onclick="insertText('{choice:red|blue|green}')">一つ選ぶ</button>
+                <button onclick="insertText('{random:1~99}')">数値ランダム</button>
+                <button onclick="insertText('{urlencode:https://google.com/search?p=こんにちは}')">URLエンコード</button>
+                <button onclick="copyCode()">📚コピー</button>
+                <button onclick="save()">💾保存する</button>
+                <button onclick="formatCode()">整形</button>
+                <button onclick="windows.open('https://wiki.sharkbot.xyz/ja/base/customcmd')">ドキュメント</button>
+            </div>
+
+            <div class="editor-container">
+                <pre id="highlight"></pre>
+                <textarea id="editor" spellcheck="false" placeholder="ここにタグを書いてください..."></textarea>
+                <div id="autocomplete" class="autocomplete"></div>
+            </div>
+
+            <div class="footer">
+                「{」を入力すると候補が表示されます。
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>ブロック一覧</h2>
+            <div class="tag-list" id="tagList"></div>
+        </div>
+    </div>
+
+    <dialog class="dialog" id="saveDialog">
+        <h3>保存は以下の手順で行えます。</h3>
+        <p>
+            1. /tag createでコマンド名を指定し、送信する<br>
+            2. 「コードを入力」を選択し、「Ctrl+V」でコードを貼り付ける<br>
+            3. 説明を入力し、送信<br>
+            4. 「!.1で指定したコマンド名 引数」とチャットに送信する<br>
+            5. 正しい返信が返ってくれば成功<br>
+        </p>
+        <button onclick="saveDialogClose()">閉じる</button>
+    </dialog>
+
+    <script>
+        const editor = document.getElementById('editor');
+        const highlight = document.getElementById('highlight');
+        const autocomplete = document.getElementById('autocomplete');
+        const tagList = document.getElementById('tagList');
+
+        const tags = [
+            { name: 'args', desc: 'コマンド引数を取得' },
+            { name: 'author', desc: '実行ユーザー名' },
+            { name: 'author_id', desc: '実行ユーザーID' },
+            { name: 'author_mention', desc: 'メンション' },
+            { name: 'guild_name', desc: 'サーバー名' },
+            { name: 'count', desc: 'サーバーの現在のメンバー数' },
+            { name: 'choice:', desc: 'ランダム選択' },
+            { name: 'if:', desc: '条件分岐' },
+            { name: 'urlencode:', desc: 'URLエンコード' },
+            { name: 'addrole:', desc: 'ロール追加' },
+            { name: 'embed:', desc: '埋め込み送信' }
+        ];
+
+        function renderTagList() {
+            tagList.innerHTML = '';
+            tags.forEach(tag => {
+                const div = document.createElement('div');
+                div.className = 'tag-item';
+                div.innerHTML = `
+                    <div class="name">{${tag.name}}</div>
+                    <div class="desc">${tag.desc}</div>
+                `;
+                div.onclick = () => {
+                    insertText(`{${tag.name}}`);
+                };
+                tagList.appendChild(div);
+            });
+        }
+
+        function escapeHtml(text) {
+            return text
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        function updateHighlight() {
+            let text = escapeHtml(editor.value);
+
+            text = text.replace(/"([^"]*)"/g, '<span class="string">"$1"</span>');
+
+            text = text.replace(/\{([^{}]+?)\}/g, (match, content) => {
+                if (content.includes('(')) {
+                    return `<span class="function">{${content}}</span>`;
+                }
+                return `<span class="tag">{${content}}</span>`;
+            });
+
+            if (text.endsWith('\n') || text === '') {
+                text += ' ';
+            }
+
+            highlight.innerHTML = text;
+        }
+        
+        function insertText(text) {
+            const start = editor.selectionStart;
+            const end = editor.selectionEnd;
+
+            editor.value =
+                editor.value.substring(0, start) +
+                text +
+                editor.value.substring(end);
+
+            editor.selectionStart = editor.selectionEnd = start + text.length;
+
+            updateHighlight();
+            editor.focus();
+        }
+
+        function copyCode() {
+            navigator.clipboard.writeText(editor.value);
+            alert('コピーしました');
+        }
+
+        function save() {
+            copyCode();
+            document.getElementById('saveDialog').showModal();
+        }
+
+        function saveDialogClose() {
+            document.getElementById('saveDialog').close();
+        }
+
+        function formatCode() {
+            editor.value = editor.value
+                .replace(/\}\{/g, '}\n{')
+                .replace(/\n{3,}/g, '\n\n');
+            updateHighlight();
+        }
+
+        function showAutocomplete(matches) {
+            autocomplete.innerHTML = '';
+
+            matches.forEach(tag => {
+                const item = document.createElement('div');
+                item.className = 'autocomplete-item';
+                item.innerHTML = `
+                    <strong>{${tag.name}}</strong>
+                    <small>${tag.desc}</small>
+                `;
+                item.onclick = () => {
+                    applyAutocomplete(tag.name);
+                };
+                autocomplete.appendChild(item);
+            });
+
+            if (matches.length > 0) {
+                autocomplete.style.display = 'block';
+                updateAutocompletePosition(); 
+            } else {
+                autocomplete.style.display = 'none';
+            }
+        }
+
+        function updateAutocompletePosition() {
+            const pos = editor.selectionStart;
+            const text = editor.value.slice(0, pos);
+            
+            const div = document.createElement('div');
+            const style = window.getComputedStyle(editor);
+            
+            for (let prop of style) {
+                div.style[prop] = style[prop];
+            }
+            div.style.position = 'absolute';
+            div.style.visibility = 'hidden';
+            div.style.whiteSpace = 'pre-wrap';
+            
+            const lastOpenBracket = text.lastIndexOf('{');
+            const textBeforeBracket = text.slice(0, lastOpenBracket);
+            
+            div.textContent = textBeforeBracket;
+            const span = document.createElement('span');
+            span.textContent = '{';
+            div.appendChild(span);
+            
+            document.body.appendChild(div);
+            
+            const editorRect = editor.getBoundingClientRect();
+            const spanRect = span.getBoundingClientRect();
+            
+            let top = spanRect.bottom - editorRect.top + editor.scrollTop + 4;
+            let left = spanRect.left - editorRect.left + editor.scrollLeft;
+
+            if (left + 220 > editorRect.width) {
+                left = editorRect.width - 240;
+            }
+
+            autocomplete.style.top = `${top}px`;
+            autocomplete.style.left = `${left}px`;
+            
+            document.body.removeChild(div);
+        }
+
+        function applyAutocomplete(value) {
+            const pos = editor.selectionStart;
+            const text = editor.value;
+
+            const before = text.slice(0, pos);
+            const match = before.match(/\{([a-zA-Z_]*)$/);
+
+            if (!match) return;
+
+            const start = pos - match[1].length;
+
+            const hasClosingBracket = value.endsWith(')');
+            const insertValue = hasClosingBracket ? value : value + '}';
+
+            editor.value =
+                text.slice(0, start) +
+                insertValue +
+                text.slice(pos);
+
+            const cursor = start + insertValue.length;
+            editor.setSelectionRange(cursor, cursor);
+
+            autocomplete.style.display = 'none';
+            updateHighlight();
+            editor.focus();
+        }
+
+        editor.addEventListener('input', () => {
+            updateHighlight();
+
+            const pos = editor.selectionStart;
+            const before = editor.value.slice(0, pos);
+            const match = before.match(/\{([a-zA-Z_]*)$/);
+
+            if (match) {
+                const keyword = match[1].toLowerCase();
+                const results = tags.filter(tag =>
+                    tag.name.toLowerCase().includes(keyword)
+                );
+                showAutocomplete(results);
+            } else {
+                autocomplete.style.display = 'none';
+            }
+        });
+
+        editor.addEventListener('scroll', () => {
+            highlight.scrollTop = editor.scrollTop;
+            highlight.scrollLeft = editor.scrollLeft;
+            if (autocomplete.style.display === 'block') {
+                updateAutocompletePosition();
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!autocomplete.contains(e.target) && e.target !== editor) {
+                autocomplete.style.display = 'none';
+            }
+        });
+
+        updateHighlight();
+        renderTagList();
+    </script>
+</body>
+</html>
